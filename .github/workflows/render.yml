@@ -9,7 +9,7 @@ on:
         type: string
         default: "A little boy runs through a beautiful green forest while a friendly giraffe follows him."
       duration:
-        description: "Target duration in seconds (30-60)"
+        description: "Target duration in seconds (4-60)"
         required: false
         type: string
         default: "40"

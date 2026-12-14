@@ -251,7 +251,7 @@ def extract_idea(idea: str, seed: int | None = None) -> dict:
 
 
 def build_story(idea: str, duration: float = 40.0, seed: int | None = None,
-                fps: int = 24, min_seconds: float = 30, max_seconds: float = 60) -> dict:
+                fps: int = 24, min_seconds: float = 4, max_seconds: float = 60) -> dict:
     duration = max(min_seconds, min(max_seconds, float(duration)))
     info = extract_idea(idea, seed)
     arabic = info["language"] == "ar"
@@ -344,7 +344,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Generate a structured cartoon story from an idea.")
     parser.add_argument("--idea", default=os.environ.get("VIDEO_IDEA"),
                         help="Story idea in Arabic or English (or set VIDEO_IDEA)")
-    parser.add_argument("--duration", type=float, default=None, help="Target seconds (30-60)")
+    parser.add_argument("--duration", type=float, default=None, help="Target seconds (4-60)")
     parser.add_argument("--out", default="output/story.json")
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--quiet", action="store_true")
@@ -360,7 +360,7 @@ def main(argv: list[str] | None = None) -> int:
     story = build_story(
         args.idea, duration=duration, seed=args.seed,
         fps=int(video.get("fps", 24)),
-        min_seconds=float(video.get("min_seconds", 30)),
+        min_seconds=float(video.get("min_seconds", 4)),
         max_seconds=float(video.get("max_seconds", 60)),
     )
     ensure_dirs()

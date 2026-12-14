@@ -83,6 +83,11 @@ class StoryTests(unittest.TestCase):
         self.assertLessEqual(build_story("a cat walks", duration=5)["duration_seconds"], 60)
         self.assertGreaterEqual(build_story("a cat walks", duration=500)["duration_seconds"], 60)
 
+    def test_short_vertical_duration(self):
+        story = build_story("a cat walks", duration=9, min_seconds=4)
+        self.assertGreaterEqual(story["duration_seconds"], 8)
+        self.assertLessEqual(story["duration_seconds"], 10)
+
     def test_all_species_have_metadata(self):
         for kind, meta in SPECIES.items():
             self.assertIn(meta["klass"], {"humanoid", "quadruped", "bird"})

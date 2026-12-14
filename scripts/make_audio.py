@@ -156,8 +156,8 @@ def make_music(duration: float) -> tuple[list[float], list[float]]:
         _add(right, i * beat, drone, gain=1.0, pan=0.12)
 
     # Soft pad, deliberately low in the mix.
-    pad_l = _sine(146.83, duration, 0.018)
-    pad_r = _sine(220.0, duration, 0.014)
+    pad_l = _sine(146.83, duration, 0.042)
+    pad_r = _sine(220.0, duration, 0.032)
     for i in range(len(left)):
         trem = 0.7 + 0.3 * math.sin(TWO_PI * 0.11 * i / SR)
         left[i] += pad_l[i] * trem
@@ -333,12 +333,13 @@ def build(spec_path: Path, plan_path: Path, assets_audio: Path, ass_path: Path,
 
     mix_path = assets_audio / "johny_mix.wav"
     filter_complex = (
-        "[0:a]volume=0.22[music];"
+        "[0:a]volume=0.30[music];"
         "[1:a]volume=0.72[sfx];"
         "[music][2:a]sidechaincompress=threshold=0.035:ratio=5:attack=12:release=220[duck];"
         "[duck][2:a][sfx]amix=inputs=3:normalize=0:duration=longest,"
         "alimiter=limit=0.94,atrim=0:9.000,"
-        "afade=t=in:st=0:d=0.25,afade=t=out:st=8.60:d=0.40[out]"
+        "afade=t=in:st=0:d=0.25,afade=t=out:st=8.60:d=0.40,"
+        "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[out]"
     )
     cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "warning",
            "-i", str(work / "music.wav"), "-i", str(work / "sfx.wav"),
@@ -358,7 +359,7 @@ def build(spec_path: Path, plan_path: Path, assets_audio: Path, ass_path: Path,
         style = "Boy" if line["style"] == "boy" else "Dad"
         text = line["caption"].replace("\n", " ")
         events.append(f"Dialogue: 0,{_ass_time(line['start'])},{_ass_time(end)},"
-                      f"{style},,0,0,0,,{{\\fad(120,100)}}{text}")
+                      f"{style},,0,0,0,,{{\\fad(120,100)\\fs200\\an2\\pos(540,1630)}}{text}")
     header = """[Script Info]
 ScriptType: v4.00+
 PlayResX: 1080
@@ -369,8 +370,8 @@ YCbCr Matrix: TV.709
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Dad,Amiri,62,&H00FFFFFF,&H000000FF,&H00101010,&H90000000,-1,0,0,0,100,100,0,0,1,4,2,2,40,40,205,1
-Style: Boy,Amiri,62,&H0000E8FF,&H000000FF,&H00101010,&H90000000,-1,0,0,0,100,100,0,0,1,4,2,2,40,40,205,1
+Style: Dad,Amiri,200,&H00FFFFFF,&H000000FF,&H00101010,&H90000000,-1,0,0,0,100,100,0,0,1,5,2,2,40,40,225,1
+Style: Boy,Amiri,200,&H0000E8FF,&H000000FF,&H00101010,&H90000000,-1,0,0,0,100,100,0,0,1,5,2,2,40,40,225,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text

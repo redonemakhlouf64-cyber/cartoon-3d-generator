@@ -12,7 +12,7 @@
     "width": 1080,
     "height": 1920,
     "default_seconds": 40,
-    "min_seconds": 30,
+    "min_seconds": 4,
     "max_seconds": 60
   },
   "presets": {
