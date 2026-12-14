@@ -1,0 +1,62 @@
+name: Smoke test (Blender scene build)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BLENDER_VERSION: "4.5.17"
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  validate:
+    name: Build one scene and render a still
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 \
+            libgl1 libegl1 libsm6 libice6 libgomp1 ffmpeg
+
+      - name: Install Blender (cached, checksum-verified)
+        env:
+          BLENDER_CACHE_DIR: ${{ runner.temp }}/blender-cache
+          BLENDER_HOME: ${{ runner.temp }}/blender
+        run: bash .github/scripts/install_blender.sh "$BLENDER_VERSION"
+
+      - name: Generate a 30-second plan
+        run: |
+          python3 -m unittest discover -s tests -v
+          python3 scripts/pipeline.py \
+            --idea "A boy sneaks sugar in a garden" \
+            --duration 30 --preset preview --shards 1 --plan-only
+
+      - name: Build scene + render one still
+        run: |
+          set -o pipefail
+          "$BLENDER_BIN" -b --python scripts/validate_scene.py -- \
+            --plan output/plan.json --out output/validate.png 2>&1 | tee output/validate.log
+
+      - name: Upload smoke artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke
+          path: |
+            output/validate.png
+            output/validate.log
+            output/plan.json
+            output/story.json
+          if-no-files-found: warn
+          retention-days: 5

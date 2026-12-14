@@ -1,0 +1,65 @@
+{
+  "project": {
+    "name": "Cartoon 3D Generator",
+    "schema": 1,
+    "version": "2.0.0"
+  },
+  "blender": {
+    "version": "4.5.17"
+  },
+  "video": {
+    "fps": 24,
+    "width": 1080,
+    "height": 1920,
+    "default_seconds": 40,
+    "min_seconds": 30,
+    "max_seconds": 60
+  },
+  "presets": {
+    "preview": {
+      "width": 480,
+      "height": 854,
+      "engine": "CYCLES",
+      "samples": 16,
+      "denoise": true,
+      "resolution_percentage": 100
+    },
+    "standard": {
+      "width": 720,
+      "height": 1280,
+      "engine": "CYCLES",
+      "samples": 32,
+      "denoise": true,
+      "resolution_percentage": 100
+    },
+    "final": {
+      "width": 1080,
+      "height": 1920,
+      "engine": "CYCLES",
+      "samples": 48,
+      "denoise": true,
+      "resolution_percentage": 100
+    }
+  },
+  "quality": {
+    "view_transform": "AgX",
+    "look": "AgX - Medium High Contrast",
+    "exposure": 0.15,
+    "film_transparent": false
+  },
+  "render": {
+    "default_preset": "preview",
+    "default_shards": 4,
+    "max_shards": 12,
+    "transparent_glass": false,
+    "motion_blur": false,
+    "persistent_data": true
+  },
+  "encoding": {
+    "codec": "libx264",
+    "crf": 18,
+    "preset": "slow",
+    "pix_fmt": "yuv420p",
+    "audio": null
+  }
+}

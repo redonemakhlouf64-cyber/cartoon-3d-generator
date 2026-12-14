@@ -1,0 +1,10 @@
+renders/
+output/
+*.blend
+*.blend1
+*.mp4
+*.log
+__pycache__/
+*.pyc
+.venv/
+.DS_Store

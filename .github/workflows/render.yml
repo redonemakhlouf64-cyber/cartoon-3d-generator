@@ -1,0 +1,265 @@
+name: Cartoon 3D render
+
+on:
+  workflow_dispatch:
+    inputs:
+      idea:
+        description: "Story idea (English or Arabic)"
+        required: true
+        type: string
+        default: "A little boy runs through a beautiful green forest while a friendly giraffe follows him."
+      duration:
+        description: "Target duration in seconds (30-60)"
+        required: false
+        type: string
+        default: "40"
+      preset:
+        description: "Quality preset"
+        required: true
+        type: choice
+        default: preview
+        options:
+          - preview
+          - standard
+          - final
+      shards:
+        description: "Parallel render jobs (1-8)"
+        required: false
+        type: string
+        default: "4"
+      validate:
+        description: "Render a fast test still before the full render"
+        required: false
+        type: boolean
+        default: true
+      save_blend:
+        description: "Upload the generated .blend scene (debugging)"
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: cartoon-render-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  BLENDER_VERSION: "4.5.17"
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  plan:
+    name: Story + scene plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+      title: ${{ steps.plan.outputs.title }}
+      frame_count: ${{ steps.plan.outputs.frame_count }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Generate story and shot plan
+        id: plan
+        env:
+          VIDEO_IDEA: ${{ inputs.idea }}
+          DURATION: ${{ inputs.duration }}
+          PRESET: ${{ inputs.preset }}
+          SHARDS: ${{ inputs.shards }}
+        run: |
+          python3 -m unittest discover -s tests -v
+          python3 scripts/pipeline.py \
+            --idea "$VIDEO_IDEA" \
+            --duration "$DURATION" \
+            --preset "$PRESET" \
+            --shards "$SHARDS" \
+            --plan-only
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          plan = json.load(open("output/plan.json", encoding="utf-8"))
+          print("title=" + plan["title"].replace("\n", " "))
+          print("frame_count=" + str(plan["frame_count"]))
+          PY
+
+      - name: Compute render matrix
+        id: matrix
+        run: |
+          python3 scripts/shards.py --plan output/plan.json --github-output "$GITHUB_OUTPUT"
+          cat output/plan.json | python3 -c "import json,sys; p=json.load(sys.stdin); print(f\"{p['width']}x{p['height']} @ {p['fps']}fps, {p['frame_count']} frames\")"
+
+      - name: Upload plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: plan
+          path: |
+            output/story.json
+            output/plan.json
+          retention-days: 7
+          if-no-files-found: error
+
+  render:
+    name: Render ${{ matrix.name }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 \
+            libgl1 libegl1 libsm6 libice6 libgomp1 ffmpeg
+
+      - name: Restore Blender tarball cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/blender-cache
+          key: blender-${{ env.BLENDER_VERSION }}-linux-x64-v1
+
+      - name: Install Blender (cached, checksum-verified)
+        env:
+          BLENDER_CACHE_DIR: ${{ runner.temp }}/blender-cache
+          BLENDER_HOME: ${{ runner.temp }}/blender
+        run: |
+          mkdir -p "$BLENDER_CACHE_DIR"
+          if [[ ! -f "$BLENDER_CACHE_DIR/blender-${BLENDER_VERSION}-linux-x64.tar.xz" ]]; then
+            echo "cold cache"
+          fi
+          bash .github/scripts/install_blender.sh "$BLENDER_VERSION"
+
+      - name: Download plan
+        uses: actions/download-artifact@v4
+        with:
+          name: plan
+          path: output
+
+      - name: Validate scene (shard 0 only)
+        if: ${{ matrix.index == 0 && inputs.validate }}
+        env:
+          VIDEO_IDEA: ${{ inputs.idea }}
+        run: |
+          set -o pipefail
+          "$BLENDER_BIN" -b --python scripts/validate_scene.py -- \
+            --plan output/plan.json \
+            --out output/validate.png 2>&1 | tee output/validate.log
+
+      - name: Render shard ${{ matrix.index }}
+        env:
+          PRESET: ${{ inputs.preset }}
+        run: |
+          set -o pipefail
+          case "$PRESET" in
+            preview) QUALITY=0.6 ;;
+            standard) QUALITY=0.8 ;;
+            *) QUALITY=1.0 ;;
+          esac
+          EXTRA=""
+          if [[ "${{ matrix.index }}" == "0" && "${{ inputs.save_blend }}" == "true" ]]; then
+            EXTRA="--save-blend"
+          fi
+          mkdir -p "renders/${{ matrix.name }}"
+          "$BLENDER_BIN" -b --python scripts/render.py -- \
+            --plan output/plan.json \
+            --start "${{ matrix.start }}" \
+            --end "${{ matrix.end }}" \
+            --out "renders/${{ matrix.name }}" \
+            --quality "$QUALITY" \
+            --manifest "output/render_${{ matrix.name }}.json" \
+            $EXTRA 2>&1 | tee "output/blender_${{ matrix.name }}.log"
+
+      - name: Upload frames
+        uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.name }}
+          path: renders/${{ matrix.name }}/frame_*.png
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Upload render diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-${{ matrix.name }}
+          path: |
+            output/*.log
+            output/*.json
+            output/*.png
+            renders/*.blend
+          retention-days: 5
+          if-no-files-found: ignore
+
+  assemble:
+    name: Encode MP4
+    needs: [plan, render]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - name: Download plan
+        uses: actions/download-artifact@v4
+        with:
+          name: plan
+          path: output
+
+      - name: Download all frame shards
+        uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          path: frames
+          merge-multiple: true
+
+      - name: Encode final video
+        run: |
+          python3 scripts/pipeline.py --assemble \
+            --plan output/plan.json \
+            --frames frames \
+            --out cartoon.mp4
+          ffprobe -v error -show_entries format=duration,size:stream=width,height,r_frame_rate,codec_name \
+            -of default=noprint_wrappers=1 cartoon.mp4 | tee output/ffprobe.txt
+
+      - name: Upload finished video
+        uses: actions/upload-artifact@v4
+        with:
+          name: cartoon-video
+          path: cartoon.mp4
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            echo "## Cartoon 3D Generator"
+            echo ""
+            echo "**Story:** ${{ needs.plan.outputs.title }}"
+            echo ""
+            echo "**Frames:** ${{ needs.plan.outputs.frame_count }}  "
+            echo "**Input idea:** ${{ inputs.idea }}"
+            echo ""
+            echo "Download the **cartoon-video** artifact from the run summary."
+          } >> "$GITHUB_STEP_SUMMARY"
