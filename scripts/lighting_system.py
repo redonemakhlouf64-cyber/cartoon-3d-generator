@@ -37,12 +37,12 @@ PRESETS = {
         "exposure": 0.10, "night": False,
     },
     "sunset": {
-        "sky_top": (0.24, 0.26, 0.55), "sky_mid": (0.78, 0.48, 0.46),
-        "sky_horizon": (1.0, 0.58, 0.30), "sky_strength": 0.85,
-        "sun_color": (1.0, 0.55, 0.30), "sun_energy": 3.2, "sun_elev": 7.0, "sun_az": 152.0,
-        "fill_color": (0.48, 0.54, 0.86), "fill_energy": 150.0,
-        "rim_color": (1.0, 0.62, 0.34), "rim_energy": 520.0,
-        "exposure": 0.25, "night": False,
+        "sky_top": (0.20, 0.30, 0.58), "sky_mid": (0.64, 0.50, 0.56),
+        "sky_horizon": (1.0, 0.68, 0.42), "sky_strength": 1.0,
+        "sun_color": (1.0, 0.62, 0.38), "sun_energy": 3.4, "sun_elev": 9.0, "sun_az": 152.0,
+        "fill_color": (0.58, 0.62, 0.86), "fill_energy": 230.0,
+        "rim_color": (1.0, 0.70, 0.42), "rim_energy": 480.0,
+        "exposure": 0.55, "night": False,
     },
     "night": {
         "sky_top": (0.012, 0.02, 0.07), "sky_mid": (0.04, 0.07, 0.18),
@@ -142,7 +142,7 @@ def setup_lighting(scene, shot: dict, quality: float = 1.0) -> dict:
     _sky_world(scene, preset)
 
     key = _add_sun("Key sun", preset["sun_color"], preset["sun_energy"],
-                   preset["sun_elev"], preset["sun_az"], angle_deg=4.2)
+                   preset["sun_elev"], preset["sun_az"], angle_deg=6.5)
     key.data.use_shadow = True
     if hasattr(key.data, "shadow_cascade_max_distance"):
         key.data.shadow_cascade_max_distance = 120.0
@@ -159,4 +159,5 @@ def setup_lighting(scene, shot: dict, quality: float = 1.0) -> dict:
                   segments=20, rings=14)
         add_stars(seed=int(shot.get("seed", 1)), count=110 if quality >= 0.8 else 70)
 
-    return {"preset": shot.get("time_of_day", "day"), "exposure": preset["exposure"]}
+    return {"preset": shot.get("time_of_day", "day"), "exposure": preset["exposure"],
+            "fog_color": preset["sky_horizon"]}

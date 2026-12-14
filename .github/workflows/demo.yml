@@ -1,0 +1,218 @@
+name: Johny demo (stills / preview / final)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "stills = review images, motion = 480p motion preview, final = 1080p"
+        required: true
+        type: choice
+        default: stills
+        options:
+          - stills
+          - motion
+          - final
+      shards:
+        description: "Parallel render jobs (1-8)"
+        required: false
+        type: string
+        default: "4"
+
+concurrency:
+  group: johny-demo-${{ github.ref }}-${{ inputs.mode }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  BLENDER_VERSION: "4.5.17"
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  plan:
+    name: Demo plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+      preset: ${{ steps.plan.outputs.preset }}
+      frames: ${{ steps.plan.outputs.frames }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Build plan
+        id: plan
+        env:
+          SHARDS: ${{ inputs.shards }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          if [[ "$MODE" == "final" ]]; then PRESET=final; else PRESET=preview; fi
+          python3 scripts/make_demo.py --preset "$PRESET" --shards "$SHARDS"
+          echo "preset=$PRESET" >> "$GITHUB_OUTPUT"
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          p = json.load(open("output/demo_plan.json", encoding="utf-8"))
+          print("frames=" + str(p["frame_count"]))
+          PY
+      - name: Compute matrix
+        id: matrix
+        run: python3 scripts/shards.py --plan output/demo_plan.json --github-output "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-plan
+          path: |
+            output/demo_plan.json
+            output/demo_story.json
+          retention-days: 7
+          if-no-files-found: error
+
+  stills:
+    name: Review stills
+    needs: plan
+    if: ${{ inputs.mode == 'stills' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 \
+            libgl1 libegl1 libsm6 libice6 libgomp1 ffmpeg
+      - name: Install Blender (cached, checksum-verified)
+        env:
+          BLENDER_CACHE_DIR: ${{ runner.temp }}/blender-cache
+          BLENDER_HOME: ${{ runner.temp }}/blender
+        run: bash .github/scripts/install_blender.sh "$BLENDER_VERSION"
+      - uses: actions/download-artifact@v4
+        with:
+          name: demo-plan
+          path: output
+      - name: Render stills
+        run: |
+          set -o pipefail
+          "$BLENDER_BIN" -b --python scripts/stills.py -- \
+            --plan output/demo_plan.json --out stills \
+            --width 720 --height 1280 --samples 24 2>&1 | tee output/stills.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-stills
+          path: |
+            stills/*.png
+            output/stills.log
+          retention-days: 7
+          if-no-files-found: error
+
+  render:
+    name: Render ${{ matrix.name }}
+    needs: plan
+    if: ${{ inputs.mode != 'stills' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 \
+            libgl1 libegl1 libsm6 libice6 libgomp1 ffmpeg
+      - name: Install Blender (cached, checksum-verified)
+        env:
+          BLENDER_CACHE_DIR: ${{ runner.temp }}/blender-cache
+          BLENDER_HOME: ${{ runner.temp }}/blender
+        run: bash .github/scripts/install_blender.sh "$BLENDER_VERSION"
+      - uses: actions/download-artifact@v4
+        with:
+          name: demo-plan
+          path: output
+      - name: Render shard ${{ matrix.index }}
+        env:
+          PRESET: ${{ needs.plan.outputs.preset }}
+        run: |
+          set -o pipefail
+          if [[ "$PRESET" == "final" ]]; then QUALITY=1.0; else QUALITY=0.6; fi
+          mkdir -p "renders/${{ matrix.name }}"
+          "$BLENDER_BIN" -b --python scripts/render.py -- \
+            --plan output/demo_plan.json \
+            --start "${{ matrix.start }}" --end "${{ matrix.end }}" \
+            --out "renders/${{ matrix.name }}" \
+            --quality "$QUALITY" \
+            --manifest "output/render_${{ matrix.name }}.json" \
+            2>&1 | tee "output/blender_${{ matrix.name }}.log"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.name }}
+          path: renders/${{ matrix.name }}/frame_*.png
+          retention-days: 7
+          if-no-files-found: error
+      - name: Upload diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-${{ matrix.name }}
+          path: |
+            output/*.log
+            output/*.json
+          retention-days: 5
+          if-no-files-found: ignore
+
+  assemble:
+    name: Encode + verify
+    needs: [plan, render]
+    if: ${{ inputs.mode != 'stills' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-core
+      - uses: actions/download-artifact@v4
+        with:
+          name: demo-plan
+          path: output
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          path: frames
+          merge-multiple: true
+      - name: Mux video + Darija audio + Arabic captions
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          if [[ "$MODE" == "final" ]]; then OUT=johny_sugar_final.mp4; CRF=16; else OUT=johny_sugar_preview.mp4; CRF=20; fi
+          python3 scripts/finalize.py \
+            --plan output/demo_plan.json --frames frames \
+            --audio assets/audio/johny_mix.wav --ass assets/captions/johny.ass \
+            --fontdir assets/fonts --out "$OUT" --crf "$CRF"
+          echo "OUT=$OUT" >> "$GITHUB_ENV"
+          ffprobe -v error -show_entries format=duration,size:stream=index,codec_name,width,height,r_frame_rate,sample_rate,channels \
+            -of json "$OUT" | tee output/ffprobe.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-video
+          path: |
+            johny_sugar_*.mp4
+            output/verify.txt
+            output/verify/*.png
+            output/ffprobe.json
+          retention-days: 14
+          if-no-files-found: error

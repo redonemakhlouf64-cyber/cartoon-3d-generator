@@ -1,0 +1,20 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+YCbCr Matrix: TV.709
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Dad,Amiri,62,&H00FFFFFF,&H000000FF,&H00101010,&H90000000,-1,0,0,0,100,100,0,0,1,4,2,2,40,40,205,1
+Style: Boy,Amiri,62,&H0000E8FF,&H000000FF,&H00101010,&H90000000,-1,0,0,0,100,100,0,0,1,4,2,2,40,40,205,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.08,0:00:01.91,Dad,,0,0,0,,{\fad(120,100)}بابا: جوني! جوني!
+Dialogue: 0,0:00:01.95,0:00:03.38,Boy,,0,0,0,,{\fad(120,100)}جوني: آه، بابا؟
+Dialogue: 0,0:00:03.75,0:00:05.37,Dad,,0,0,0,,{\fad(120,100)}بابا: واش كتاكل السكر؟
+Dialogue: 0,0:00:05.55,0:00:07.27,Boy,,0,0,0,,{\fad(120,100)}جوني: لا لا، غير شوية!
+Dialogue: 0,0:00:07.31,0:00:08.96,Dad,,0,0,0,,{\fad(120,100)}بابا: كذوب! جري!

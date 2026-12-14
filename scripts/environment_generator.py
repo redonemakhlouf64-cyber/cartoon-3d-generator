@@ -21,29 +21,29 @@ if _SCRIPT_DIR not in sys.path:
 import blender_utils as bu
 
 PRESETS = {
-    "forest": {"trees": 36, "style": "round", "grass": 1900, "flowers": 140,
+    "forest": {"trees": 36, "style": "round", "grass": 6500, "flowers": 220,
                "rocks": 18, "mountains": 7, "river": False, "road": False,
                "houses": 0, "mountains_on": True},
-    "meadow": {"trees": 11, "style": "round", "grass": 2400, "flowers": 480,
+    "meadow": {"trees": 11, "style": "round", "grass": 7500, "flowers": 520,
                "rocks": 10, "mountains": 5, "river": False, "road": False,
                "houses": 0, "mountains_on": True},
-    "mountain": {"trees": 15, "style": "pine", "grass": 900, "flowers": 70,
+    "mountain": {"trees": 15, "style": "pine", "grass": 3200, "flowers": 90,
                  "rocks": 40, "mountains": 11, "river": False, "road": False,
                  "houses": 0, "mountains_on": True},
-    "village": {"trees": 14, "style": "round", "grass": 1200, "flowers": 220,
+    "village": {"trees": 14, "style": "round", "grass": 4200, "flowers": 260,
                 "rocks": 8, "mountains": 4, "river": False, "road": True,
                 "houses": 5, "fence": True, "mountains_on": True},
-    "desert": {"trees": 0, "style": "round", "grass": 320, "flowers": 0,
+    "desert": {"trees": 0, "style": "round", "grass": 900, "flowers": 0,
                "rocks": 32, "mountains": 6, "river": False, "road": False,
                "houses": 0, "dunes": True, "cactus": 8, "mountains_on": True,
                "dry": True},
-    "river": {"trees": 20, "style": "round", "grass": 1700, "flowers": 200,
+    "river": {"trees": 20, "style": "round", "grass": 5200, "flowers": 220,
               "rocks": 26, "mountains": 5, "river": True, "road": False,
               "houses": 0, "mountains_on": True},
-    "garden": {"trees": 8, "style": "round", "grass": 1000, "flowers": 640,
+    "garden": {"trees": 8, "style": "round", "grass": 4200, "flowers": 680,
                "rocks": 6, "mountains": 3, "river": False, "road": False,
                "houses": 0, "fence": True, "mountains_on": True},
-    "road": {"trees": 18, "style": "round", "grass": 1500, "flowers": 160,
+    "road": {"trees": 18, "style": "round", "grass": 4400, "flowers": 180,
              "rocks": 12, "mountains": 5, "river": False, "road": True,
              "houses": 0, "mountains_on": True},
 }
@@ -55,7 +55,7 @@ GROUND_COLORS = {
     "garden": (0.42, 0.62, 0.30), "road": (0.42, 0.60, 0.30),
 }
 
-TERRAIN_SIZE = 110.0
+TERRAIN_SIZE = 220.0
 
 
 def make_height(seed: int):
@@ -75,7 +75,7 @@ def make_height(seed: int):
 
 
 def build_terrain(scene, env: str, seed: int, quality: float, coll, height) -> None:
-    res = 74 if quality >= 0.85 else 52
+    res = 96 if quality >= 0.85 else 72
     half = TERRAIN_SIZE * 0.5
     verts, faces = [], []
     for iy in range(res + 1):
@@ -88,23 +88,30 @@ def build_terrain(scene, env: str, seed: int, quality: float, coll, height) -> N
             a = iy * (res + 1) + ix
             faces.append((a, a + 1, a + res + 2, a + res + 1))
     color = GROUND_COLORS.get(env, GROUND_COLORS["meadow"])
-    mat = bu.material(f"Terrain {env}", color, roughness=0.95, noise_scale=3.5, noise_strength=0.12)
+    mat = bu.material(f"Terrain {env}", color, roughness=0.95, noise_scale=7.0,
+                      noise_strength=0.20, bump_strength=0.32)
     bu.mesh_object("Terrain", verts, faces, mat, coll, smooth=True)
 
 
 def _tuft(verts, faces, rng, x, y, z, scale):
-    for blade in range(3):
-        ang = blade * math.pi / 3.0 + rng.uniform(-0.25, 0.25)
+    """A small clump of tapered, leaning grass blades (two triangles each)."""
+    for blade in range(4):
+        ang = blade * math.pi / 2.0 + rng.uniform(-0.45, 0.45)
         dx, dy = math.cos(ang), math.sin(ang)
-        width = 0.032 * scale
-        h = rng.uniform(0.28, 0.55) * scale
+        px, py = -dy, dx
+        width = rng.uniform(0.030, 0.046) * scale
+        h = rng.uniform(0.26, 0.58) * scale
+        lean = rng.uniform(0.08, 0.28) * scale
         base = len(verts)
         verts.extend([
-            (x - dx * width, y - dy * width, z - 0.01),
-            (x + dx * width, y + dy * width, z - 0.01),
-            (x + dy * 0.04 * scale, y - dx * 0.04 * scale, z + h),
+            (x - px * width, y - py * width, z - 0.02),
+            (x + px * width, y + py * width, z - 0.02),
+            (x + dx * lean + px * width * 0.35, y + dy * lean + py * width * 0.35, z + h * 0.62),
+            (x + dx * lean * 1.8 - px * width * 0.35, y + dy * lean * 1.8 - py * width * 0.35, z + h * 0.62),
+            (x + dx * lean * 3.0, y + dy * lean * 3.0, z + h),
         ])
-        faces.append((base, base + 1, base + 2))
+        faces.append((base, base + 1, base + 2, base + 3))
+        faces.append((base + 3, base + 2, base + 4))
 
 
 def build_grass(env: str, seed: int, quality: float, coll, height, count: int,
@@ -114,20 +121,21 @@ def build_grass(env: str, seed: int, quality: float, coll, height, count: int,
     attempts = 0
     made = 0
     limit = int(count * (0.45 if quality < 0.8 else 1.0))
-    while made < limit and attempts < limit * 6:
+    while made < limit and attempts < limit * 8:
         attempts += 1
-        x = rng.uniform(-32, 32)
-        y = rng.uniform(-32, 32)
-        r = math.hypot(x, y)
-        if r < 2.6:
-            continue
-        if r > 30:
+        # Concentrate tufts around the action area; sparse toward the horizon.
+        radius = 2.4 + 27.0 * (rng.random() ** 1.45)
+        theta = rng.uniform(0.0, math.tau)
+        x = math.cos(theta) * radius
+        y = math.sin(theta) * radius
+        if radius < 2.4:
             continue
         z = height(x, y)
-        _tuft(verts, faces, rng, x, y, z, rng.uniform(0.7, 1.5) * (1.0 if quality >= 0.8 else 1.2))
+        _tuft(verts, faces, rng, x, y, z, rng.uniform(0.75, 1.55) * (1.0 if quality >= 0.8 else 1.15))
         made += 1
-    color = (0.72, 0.62, 0.32) if dry else (0.40, 0.60, 0.24)
-    mat = bu.material(f"Grass {env}", color, roughness=0.9, noise_scale=9.0, noise_strength=0.16)
+    color = (0.72, 0.62, 0.32) if dry else (0.34, 0.58, 0.22)
+    mat = bu.material(f"Grass {env}", color, roughness=0.9, noise_scale=9.0,
+                      noise_strength=0.16, bump_strength=0.05)
     bu.mesh_object("Grass tufts", verts, faces, mat, coll, smooth=False)
 
 
@@ -158,7 +166,7 @@ def build_flowers(seed: int, quality: float, coll, height, count: int) -> None:
             continue
         z = height(x, y)
         bucket = buckets[rng.randrange(len(buckets))]
-        v, f = _flower_vertices(x, y, z, rng.uniform(0.05, 0.11))
+        v, f = _flower_vertices(x, y, z, rng.uniform(0.07, 0.15))
         offset = len(bucket[0])
         bucket[0].extend(v)
         bucket[1].extend(tuple(i + offset for i in face) for face in f)
@@ -173,22 +181,24 @@ def build_flowers(seed: int, quality: float, coll, height, count: int) -> None:
 def round_tree(name, x, y, z, scale, seed):
     rng = random.Random(seed)
     trunk_mat = bu.material("Tree bark", (0.28, 0.16, 0.09), roughness=0.95, noise_scale=5.0, noise_strength=0.2)
-    leaf_a = bu.material("Foliage light", (0.28, 0.55, 0.22), roughness=0.9, noise_scale=6.0, noise_strength=0.18)
-    leaf_b = bu.material("Foliage deep", (0.17, 0.40, 0.18), roughness=0.9, noise_scale=5.0, noise_strength=0.2)
+    leaf_a = bu.material("Foliage light", (0.31, 0.57, 0.21), roughness=0.9, noise_scale=6.0,
+                         noise_strength=0.22, bump_strength=0.25)
+    leaf_b = bu.material("Foliage deep", (0.15, 0.37, 0.16), roughness=0.9, noise_scale=5.0,
+                         noise_strength=0.24, bump_strength=0.25)
     trunk_h = 3.2 * scale
     bu.cone(f"{name} trunk", (x, y, z + trunk_h * 0.5), 0.26 * scale, 0.16 * scale,
             trunk_h, trunk_mat, vertices=12)
     canopy_z = z + trunk_h + 0.5 * scale
-    for i in range(5):
-        ang = math.tau * i / 5 + rng.uniform(-0.3, 0.3)
-        rad = rng.uniform(0.35, 1.15) * scale
+    for i in range(6):
+        ang = math.tau * i / 6 + rng.uniform(-0.3, 0.3)
+        rad = rng.uniform(0.25, 1.25) * scale
         cx = x + math.cos(ang) * rad
         cy = y + math.sin(ang) * rad
-        cz = canopy_z + rng.uniform(-0.55, 0.65) * scale
-        size = rng.uniform(1.05, 1.65) * scale
+        cz = canopy_z + rng.uniform(-0.55, 0.75) * scale
+        size = rng.uniform(1.0, 1.7) * scale
         bu.ico(f"{name} leaf {i}", (cx, cy, cz), size,
                leaf_a if i % 2 == 0 else leaf_b, subdivisions=2,
-               scale=(1.0, 1.0, rng.uniform(0.75, 0.95)))
+               scale=(1.0, 1.0, rng.uniform(0.78, 1.0)))
 
 
 def pine_tree(name, x, y, z, scale, seed):
@@ -319,6 +329,25 @@ def build_mountains(seed, coll, count, dry=False):
                     snow, vertices=7)
 
 
+def build_treeline(seed, coll, height, count=30):
+    """A soft ring of distant tree crowns that closes the horizon."""
+    rng = random.Random(seed + 71)
+    near = bu.material("Treeline near", (0.20, 0.36, 0.20), roughness=0.95)
+    far = bu.material("Treeline far", (0.24, 0.40, 0.30), roughness=0.95)
+    for i in range(count):
+        ang = -1.35 + 2.7 * i / max(1, count - 1)
+        radius = rng.uniform(34.0, 46.0)
+        x = math.sin(ang) * radius
+        y = math.cos(ang) * radius
+        z = height(x, y)
+        for j in range(2):
+            bu.ico(f"Distant tree {i}.{j}",
+                   (x + rng.uniform(-1.4, 1.4), y + rng.uniform(-1.4, 1.4),
+                    z + rng.uniform(3.2, 5.4)),
+                   rng.uniform(2.6, 4.4), near if j == 0 else far,
+                   subdivisions=2, scale=(1.25, 1.0, rng.uniform(0.9, 1.2)))
+
+
 def build_environment(scene, shot: dict, quality: float = 1.0, collection=None) -> dict:
     env = shot.get("environment", "meadow")
     preset = dict(PRESETS.get(env, PRESETS["meadow"]))
@@ -334,17 +363,22 @@ def build_environment(scene, shot: dict, quality: float = 1.0, collection=None) 
         build_flowers(seed, quality, collection, height, int(preset["flowers"]))
     if preset.get("mountains_on"):
         build_mountains(seed, collection, int(preset["mountains"]), dry=bool(preset.get("dry")))
+    build_treeline(seed, collection, height, count=34 if quality < 0.8 else 52)
     build_clouds(seed, collection, count=6 if quality < 0.8 else 8)
 
     # Trees: keep a clear central stage, cluster toward the background.
     tree_count = int(preset["trees"] * (0.75 if quality < 0.8 else 1.0))
     for i in range(tree_count):
-        for _ in range(40):
-            x = rng.uniform(-34, 34)
-            y = rng.uniform(-24, 34)
-            if math.hypot(x, y) < 7.5:
+        for _ in range(80):
+            if i < tree_count * 0.7:
+                x = rng.uniform(-28, 28)
+                y = rng.uniform(4.0, 32)
+            else:
+                x = rng.uniform(-34, 34)
+                y = rng.uniform(-24, 34)
+            if math.hypot(x, y) < 6.0:
                 continue
-            if y < 3 and abs(x) < 11:
+            if abs(x) < 6.5 and -7.0 < y < 6.0:
                 continue
             break
         z = height(x, y)

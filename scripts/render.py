@@ -29,6 +29,7 @@ import character_generator  # noqa: E402
 import environment_generator  # noqa: E402
 import animation_engine  # noqa: E402
 import lighting_system  # noqa: E402
+import props as prop_generator  # noqa: E402
 from c3d_config import (  # noqa: E402
     RENDERS_DIR, ensure_dirs, get_logger, load_config, load_json, save_json, setup_logging,
 )
@@ -107,20 +108,88 @@ def _configure_scene(scene, plan: dict) -> None:
     # Exposure is set per shot from the lighting preset (see build_shot).
 
 
+def _setup_atmosphere(scene, fog_color) -> None:
+    """Distance haze from the Cycles mist pass, composited over the image.
+
+    This softens the far terrain into the sky, which is what sells the sense of
+    scale in a stylised outdoor scene.
+    """
+    try:
+        world = scene.world
+        if world is not None:
+            world.mist_settings.start = 14.0
+            world.mist_settings.depth = 52.0
+            world.mist_settings.falloff = "LINEAR"
+        view_layer = scene.view_layers[0]
+        view_layer.use_pass_mist = True
+
+        scene.use_nodes = True
+        tree = scene.node_tree
+        tree.nodes.clear()
+        nodes, links = tree.nodes, tree.links
+        rl = nodes.new("CompositorNodeRLayers")
+        rl.location = (-500, 200)
+        mix = None
+        try:
+            mix = nodes.new("CompositorNodeMixRGB")
+            mix.blend_type = "MIX"
+            factor_input = mix.inputs[0]
+            color_a = mix.inputs[1]
+            color_b = mix.inputs[2]
+            out_socket = mix.outputs[0]
+        except RuntimeError:
+            mix = None
+        if mix is None:
+            scene.use_nodes = False
+            view_layer.use_pass_mist = False
+            return
+        mix.location = (0, 200)
+        color_b.default_value = (*bu.linear(fog_color), 1.0)
+
+        expand = nodes.new("CompositorNodeMath")
+        expand.operation = "MULTIPLY"
+        expand.inputs[1].default_value = 1.15
+        expand.location = (-250, -80)
+        clamp = nodes.new("CompositorNodeMath")
+        clamp.operation = "MINIMUM"
+        clamp.inputs[1].default_value = 0.88
+        clamp.location = (-100, -80)
+        comp = nodes.new("CompositorNodeComposite")
+        comp.location = (260, 200)
+
+        links.new(rl.outputs["Mist"], expand.inputs[0])
+        links.new(expand.outputs[0], clamp.inputs[0])
+        links.new(clamp.outputs[0], factor_input)
+        links.new(rl.outputs["Image"], color_a)
+        links.new(out_socket, comp.inputs["Image"])
+        scene.use_compositing = True
+    except Exception:  # noqa: BLE001 - haze is decorative, never fail a render
+        try:
+            scene.use_nodes = False
+            scene.use_compositing = False
+        except Exception:  # noqa: BLE001
+            pass
+
+
 def build_shot(shot: dict, plan: dict, quality: float = 1.0):
     scene = bu.reset_scene()
     _configure_scene(scene, plan)
     coll = bu.get_collection("Shot")
     light_info = lighting_system.setup_lighting(scene, shot, quality=quality)
     scene.view_settings.exposure = float(light_info.get("exposure", 0.1))
+    _setup_atmosphere(scene, light_info.get("fog_color", (0.86, 0.93, 1.0)))
     env_info = environment_generator.build_environment(scene, shot, quality=quality, collection=coll)
 
     characters = []
-    expression = EXPRESSION_BY_SLUG.get(shot.get("slug", ""), "joyful")
+    default_expression = shot.get("expression") or EXPRESSION_BY_SLUG.get(shot.get("slug", ""), "joyful")
     for actor in shot["actors"]:
         char = character_generator.build_character(actor, coll, quality=quality)
-        animation_engine.animate_actor(char, actor, shot, expression=expression)
+        animation_engine.animate_actor(
+            char, actor, shot, expression=actor.get("expression", default_expression))
         characters.append(char)
+
+    if shot.get("props"):
+        prop_generator.build_props(shot, characters, coll)
 
     # Companion looks at the hero during the encounter beat.
     if shot.get("slug") == "encounter" and len(shot["actors"]) > 1:

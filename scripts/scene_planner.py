@@ -41,7 +41,7 @@ SCENE_STAGING = [
     {"path_deg": 0, "side": 1.0, "azimuth": 26, "elevation": 18},
     {"path_deg": 8, "side": 1.2, "azimuth": 34, "elevation": 6},
     {"path_deg": -6, "side": 1.0, "azimuth": 20, "elevation": 10},
-    {"path_deg": 18, "side": 0.8, "azimuth": 48, "elevation": -4},
+    {"path_deg": 18, "side": 0.9, "azimuth": 48, "elevation": 7},
     {"path_deg": 0, "side": 1.1, "azimuth": 8, "elevation": 12},
 ]
 
@@ -98,15 +98,17 @@ def plan_story(story: dict, config: dict, preset: str = "preview",
         }]
 
         if "companion" in scene["actors"] and companion:
-            # Companion follows slightly behind and to the side of the hero.
-            perp = (-dy, dx)
-            side = staging["side"]
-            gap = 1.0 + companion["height"] * 0.35
-            start_back = travel * 0.25 + 0.6
-            comp_from = _offset((hero_from[0] - dx * start_back + perp[0] * side,
-                                 hero_from[1] - dy * start_back + perp[1] * side), 0, 0)
-            comp_to = _offset((hero_to[0] - dx * start_back + perp[0] * side,
-                               hero_to[1] - dy * start_back + perp[1] * side), 0, 0)
+            # Companion follows slightly behind and beside the hero.  The
+            # lateral offset uses the camera azimuth so the two characters are
+            # separated on screen instead of overlapping in depth.
+            az = math.radians(float(camera.get("azimuth", 22.0)))
+            side_vec = (math.cos(az), math.sin(az))
+            back = travel * 0.22 + 0.55
+            lateral = 0.75 + companion["height"] * 0.30 * staging["side"]
+            comp_from = _offset((hero_from[0] - dx * back + side_vec[0] * lateral,
+                                 hero_from[1] - dy * back + side_vec[1] * lateral), 0, 0)
+            comp_to = _offset((hero_to[0] - dx * back + side_vec[0] * lateral,
+                               hero_to[1] - dy * back + side_vec[1] * lateral), 0, 0)
             companions = [{
                 "id": "companion", "kind": companion["kind"], "role": "companion",
                 "height": companion["height"],

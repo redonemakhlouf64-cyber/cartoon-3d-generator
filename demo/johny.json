@@ -1,0 +1,72 @@
+{
+  "title_ar": "جوني والسكر",
+  "title_en": "Johny and the Sugar",
+  "idea": "A cheeky boy is caught eating sugar by his father, denies it, then runs away laughing.",
+  "logline_ar": "جوني كيتسوّس بالسكر، وبابا كيشف عليه… وبعدها؟ جري يا جوني!",
+  "seed": 20261214,
+  "fps": 24,
+  "source_note": "Inspired by the traditional English nursery rhyme 'Johny Johny Yes Papa'. The LooLoo Kids version is listed by Wikipedia's 'List of most-viewed YouTube videos' with 7.24 billion views (retrieved 2026-12-14). This short is an original 3D animation, script and character design; it does not reuse that video's footage, character models, music or melody.",
+  "cast": [
+    {
+      "id": "hero", "kind": "boy", "role": "hero", "name": "جوني",
+      "height": 1.30, "palette_seed": 1207, "is_human": true
+    },
+    {
+      "id": "companion", "kind": "man", "role": "father", "name": "بابا",
+      "height": 1.78, "palette_seed": 4412, "is_human": true
+    }
+  ],
+  "dialogue": [
+    {
+      "shot": 1, "offset": 0.08,
+      "text": "جوني! جوني!",
+      "caption": "بابا: جوني! جوني!",
+      "voice": "ar-MA-JamalNeural", "rate": "+0%", "pitch": "+0Hz", "style": "dad"
+    },
+    {
+      "shot": 2, "offset": 0.12,
+      "text": "آه، بابا؟",
+      "caption": "جوني: آه، بابا؟",
+      "voice": "ar-MA-MounaNeural", "rate": "+0%", "pitch": "+35Hz", "style": "boy"
+    },
+    {
+      "shot": 3, "offset": 0.12,
+      "text": "واش كتاكل السكر؟",
+      "caption": "بابا: واش كتاكل السكر؟",
+      "voice": "ar-MA-JamalNeural", "rate": "+0%", "pitch": "+0Hz", "style": "dad"
+    },
+    {
+      "shot": 4, "offset": 0.13,
+      "text": "لا لا، غير شوية!",
+      "caption": "جوني: لا لا، غير شوية!",
+      "voice": "ar-MA-MounaNeural", "rate": "+0%", "pitch": "+35Hz", "style": "boy"
+    },
+    {
+      "shot": 5, "offset": 0.10,
+      "text": "كذوب! جري!",
+      "caption": "بابا: كذوب! جري!",
+      "voice": "ar-MA-JamalNeural", "rate": "+12%", "pitch": "+0Hz", "style": "dad"
+    }
+  ],
+  "sfx": [
+    {"name": "whoosh", "at": 0.02, "gain": 0.55},
+    {"name": "pop", "at": 1.80, "gain": 0.65},
+    {"name": "whoosh", "at": 3.60, "gain": 0.40},
+    {"name": "whoosh", "at": 5.40, "gain": 0.42},
+    {"name": "clink", "at": 7.16, "gain": 0.85},
+    {"name": "spill", "at": 7.20, "gain": 0.70},
+    {"name": "step", "at": 7.42, "gain": 0.45},
+    {"name": "step", "at": 7.66, "gain": 0.42},
+    {"name": "step", "at": 7.90, "gain": 0.45},
+    {"name": "step", "at": 8.14, "gain": 0.40},
+    {"name": "step", "at": 8.38, "gain": 0.43},
+    {"name": "step", "at": 8.62, "gain": 0.38}
+  ],
+  "shot_descriptions": {
+    "establishing": "حديقة مشرقة. جوني واقف حد الطاولة وعندو بولة سكر، وبابا كيعيّط عليه من بعيد.",
+    "hiding": "جوني كيدير يدّيه مور ظهرو، وعينيه كيبرقو، وشوية سكر باينين على فمو.",
+    "caught": "بابا كيقرب وكتسولو: واش كتاكل السكر؟ جوني مصدوم.",
+    "denial": "كلوز-أب على وجه جوني: كينكر، والسكر مازال على شفافرو.",
+    "chase": "البولة كتطيح، السكر كيتفرق، وبابا كيجري مور جوني. غروب دافي."
+  }
+}

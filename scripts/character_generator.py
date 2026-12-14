@@ -55,6 +55,8 @@ EXPRESSIONS = {
     "curious": {"brow": 0.10, "jaw": 0.06, "lid": 0.85},
     "surprised": {"brow": 0.16, "jaw": 0.26, "lid": 1.08},
     "brave": {"brow": -0.02, "jaw": 0.08, "lid": 0.80},
+    "angry": {"brow": -0.18, "jaw": 0.14, "lid": 0.68},
+    "guilty": {"brow": 0.14, "jaw": 0.04, "lid": 0.72},
 }
 
 

@@ -61,7 +61,7 @@ def _principled(nodes):
 def material(name: str, color, roughness: float = 0.8, metallic: float = 0.0,
              noise_scale: float | None = None, noise_strength: float = 0.10,
              emission=None, emission_strength: float = 0.0,
-             ior: float | None = None) -> bpy.types.Material:
+             ior: float | None = None, bump_strength: float = 0.12) -> bpy.types.Material:
     existing = bpy.data.materials.get(name)
     if existing:
         return existing
@@ -98,7 +98,7 @@ def material(name: str, color, roughness: float = 0.8, metallic: float = 0.0,
         mat.node_tree.links.new(tex.outputs["Fac"], ramp.inputs["Fac"])
         mat.node_tree.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
         bump = nodes.new("ShaderNodeBump")
-        bump.inputs["Strength"].default_value = 0.12
+        bump.inputs["Strength"].default_value = bump_strength
         bump.location = (-520, -40)
         mat.node_tree.links.new(tex.outputs["Fac"], bump.inputs["Height"])
         mat.node_tree.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])

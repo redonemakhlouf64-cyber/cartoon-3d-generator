@@ -101,9 +101,13 @@ def setup_camera(shot: dict, actor_heights: list[float], collection=None,
     else:
         fixed_xy = None
 
+    hero = next((a for a in actors if a.get("id") == "hero"), None)
+
     def _center_at(t: float):
         if fixed_xy is not None:
             return fixed_xy
+        if move == "follow" and cfg.get("follow_hero", True) and hero is not None:
+            return _actor_xy(hero, t)
         pts = [_actor_xy(a, t) for a in actors] if actors else [(0.0, 0.0)]
         xs = [p[0] for p in pts]
         ys = [p[1] for p in pts]
@@ -132,7 +136,7 @@ def setup_camera(shot: dict, actor_heights: list[float], collection=None,
             tgt_z = max(0.55, look_z * 0.82)
             dist = base_dist * 1.04
             az = az0 + math.radians(-16.0 + 34.0 * t)
-            el = math.radians(-5.0 + 9.0 * t)
+            el = math.radians(3.5 + 7.5 * t)
         elif move == "orbit_out":
             dist = base_dist * _lerp(1.0, 1.18, t)
             az = az0 + math.radians(12.0 - 22.0 * t)
