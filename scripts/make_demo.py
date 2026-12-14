@@ -33,7 +33,7 @@ SHOT_ORDER = [
     ("hiding", "encounter", 43, "garden", "day", "talk", {
         "move": "push_in", "size": "medium", "lens": 58, "fstop": 2.6,
         "azimuth": 7, "elevation": 4, "handheld": 0.04,
-        "frame_height": 1.30, "look_z_frac": 0.66,
+        "frame_height": 1.12, "look_z_frac": 0.70,
     }, ["sugar_face"], [0.0, 0.0]),
     ("caught", "play", 43, "garden", "day", "talk", {
         "move": "push_in", "size": "medium", "lens": 40, "fstop": 3.2,
@@ -80,21 +80,21 @@ def build_plan(preset: str = "preview", shards: int | None = None) -> tuple[dict
         end = cursor + frames - 1
         if slug == "establishing":
             actors = [
-                _actor(cast, "hero", "look", "guilty", (-0.32, 0.0), (-0.32, 0.0), 82),
-                _actor(cast, "companion", "talk", "angry", (0.82, 0.34), (0.82, 0.34), -104),
+                _actor(cast, "hero", "look", "guilty", (-0.32, 0.0), (-0.32, 0.0), 55),
+                _actor(cast, "companion", "talk", "angry", (0.82, 0.34), (0.82, 0.34), -55),
             ]
         elif slug == "hiding":
             actors = [
-                _actor(cast, "hero", "talk", "guilty", (-0.32, 0.0), (-0.32, 0.0), 78),
+                _actor(cast, "hero", "talk", "guilty", (-0.32, 0.0), (-0.32, 0.0), 34),
             ]
         elif slug == "caught":
             actors = [
-                _actor(cast, "hero", "idle", "surprised", (-0.42, 0.0), (-0.42, 0.0), 84),
-                _actor(cast, "companion", "talk", "angry", (0.56, 0.16), (0.56, 0.16), -104),
+                _actor(cast, "hero", "idle", "surprised", (-0.42, 0.0), (-0.42, 0.0), 52),
+                _actor(cast, "companion", "talk", "angry", (0.56, 0.16), (0.56, 0.16), -46),
             ]
         elif slug == "denial":
             actors = [
-                _actor(cast, "hero", "talk", "guilty", (-0.32, 0.0), (-0.32, 0.0), 80),
+                _actor(cast, "hero", "talk", "guilty", (-0.32, 0.0), (-0.32, 0.0), 38),
             ]
         else:
             actors = [

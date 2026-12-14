@@ -113,7 +113,7 @@ def render_lineup(plan: dict, out_dir: str, width: int, height: int, samples: in
     hero = cast["hero"]
     dad = cast["companion"]
 
-    scene, coll = _studio(plan, width, height, samples)
+    scene, coll = _studio(plan, width, width, samples)
     _build_character(hero, coll, (-0.52, 0.0), 0, "joyful")
     _build_character(dad, coll, (0.52, 0.0), 0, "calm")
     _camera(scene, coll, (0.0, -4.6, 1.05), (0.0, 0.0, 1.02), lens=82)
@@ -122,11 +122,11 @@ def render_lineup(plan: dict, out_dir: str, width: int, height: int, samples: in
     paths.append(path)
 
     # Boy turnaround: three copies facing camera, 3/4 and profile.
-    scene, coll = _studio(plan, width, 1080, samples)
-    _build_character(hero, coll, (-0.78, 0.0), 0, "joyful")
+    scene, coll = _studio(plan, width, width, samples)
+    _build_character(hero, coll, (-0.68, 0.0), 0, "joyful")
     _build_character(hero, coll, (0.0, 0.0), 32, "curious")
-    _build_character(hero, coll, (0.78, 0.0), 90, "calm")
-    _camera(scene, coll, (0.0, -4.4, 0.78), (0.0, 0.0, 0.76), lens=85)
+    _build_character(hero, coll, (0.68, 0.0), 90, "calm")
+    _camera(scene, coll, (0.0, -4.5, 0.78), (0.0, 0.0, 0.76), lens=78)
     path = os.path.join(out_dir, "01_boy_turnaround.png")
     _render(scene, path)
     paths.append(path)

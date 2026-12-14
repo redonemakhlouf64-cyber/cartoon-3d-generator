@@ -55,13 +55,13 @@ def _sugar_face(char, coll, mats):
         return
     h = float(char.height or 1.4)
     rng = random.Random(29 + len(char.parts))
-    for i in range(9):
-        local = Vector((rng.uniform(-0.020, 0.020) * h,
-                        -0.058 * h,
-                        -0.020 * h + rng.uniform(-0.008, 0.010) * h))
+    for i in range(11):
+        local = Vector((rng.uniform(-0.024, 0.024) * h,
+                        -0.076 * h,
+                        -0.020 * h + rng.uniform(-0.012, 0.014) * h))
         world = jaw.matrix_world @ local
         grain = bu.sphere(f"Sugar grain {char.id} {i}", tuple(world),
-                          (0.006 * h, 0.004 * h, 0.006 * h), mats["sugar"], coll,
+                          (0.010 * h, 0.006 * h, 0.010 * h), mats["sugar"], coll,
                           segments=8, rings=6)
         bu.parent_keep(grain, jaw)
 

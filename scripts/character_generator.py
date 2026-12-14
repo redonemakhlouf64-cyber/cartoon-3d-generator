@@ -204,7 +204,7 @@ class Character:
             self._sphere("torso", (0, 0, 0.595 * h), (0.090 * h, 0.072 * h, 0.112 * h), "shirt", "chest")
         trouser_thighs = "trousers" in cloth
         self._sphere("pelvis", (0, 0, 0.452 * h), (0.076 * h, 0.062 * h, 0.070 * h), "pants", "hips")
-        self._sphere("neck", (0, 0, 0.752 * h), (0.030 * h, 0.029 * h, 0.035 * h), "skin", "neck")
+        self._sphere("neck", (0, 0, 0.748 * h), (0.040 * h, 0.036 * h, 0.048 * h), "skin", "neck")
 
         # Legs
         for side, sign in (("L", 1.0), ("R", -1.0)):
@@ -249,11 +249,11 @@ class Character:
         eye_z = cz + head_r[2] * 0.14
         for side, sign in (("L", 1.0), ("R", -1.0)):
             self._sphere(f"eye_white.{side}", (cx + sign * eye_dx, eye_y, eye_z),
-                         (0.026 * h, 0.014 * h, 0.031 * h), "eye", "head")
-            self._sphere(f"pupil.{side}", (cx + sign * eye_dx, eye_y - 0.011 * h, eye_z - 0.001 * h),
-                         (0.013 * h, 0.008 * h, 0.018 * h), "pupil", "head")
-            self._sphere(f"glint.{side}", (cx + sign * eye_dx + 0.004 * h, eye_y - 0.020 * h, eye_z + 0.007 * h),
-                         (0.0045 * h, 0.003 * h, 0.0055 * h), "glint", "head")
+                         (0.026 * h, 0.010 * h, 0.031 * h), "eye", "head")
+            self._sphere(f"pupil.{side}", (cx + sign * eye_dx, eye_y - 0.007 * h, eye_z - 0.001 * h),
+                         (0.014 * h, 0.006 * h, 0.019 * h), "pupil", "head")
+            self._sphere(f"glint.{side}", (cx + sign * eye_dx + 0.004 * h, eye_y - 0.013 * h, eye_z + 0.007 * h),
+                         (0.0040 * h, 0.0025 * h, 0.0050 * h), "glint", "head")
             lid = bu.sphere(self._name(f"eyelid.{side}"), (cx + sign * eye_dx, eye_y - 0.001 * h, eye_z),
                             (0.028 * h, 0.016 * h, 0.034 * h), self._mat("skin"),
                             self.collection, segments=self.seg, rings=self.ring)
@@ -269,14 +269,14 @@ class Character:
         mouth_z = cz - head_r[2] * 0.62
         mouth_y = cy - head_r[1] * 0.98
         bu.tube(self._name("smile"), [
-            (cx - 0.036 * h, mouth_y + 0.002 * h, mouth_z + 0.008 * h),
-            (cx, mouth_y - 0.003 * h, mouth_z - 0.007 * h),
-            (cx + 0.036 * h, mouth_y + 0.002 * h, mouth_z + 0.008 * h),
-        ], 0.0045 * h, self._mat("pupil"), self.collection)
+            (cx - 0.034 * h, mouth_y + 0.004 * h, mouth_z + 0.010 * h),
+            (cx, mouth_y - 0.001 * h, mouth_z - 0.004 * h),
+            (cx + 0.034 * h, mouth_y + 0.004 * h, mouth_z + 0.010 * h),
+        ], 0.0030 * h, self._mat("mouth"), self.collection)
         smile = bpy.data.objects.get(self._name("smile"))
         self._attach(smile, "head")
-        self._sphere("mouth", (cx, mouth_y + 0.010 * h, mouth_z - 0.012 * h),
-                     (0.026 * h, 0.011 * h, 0.013 * h), "mouth", "jaw")
+        self._sphere("mouth", (cx, mouth_y + 0.012 * h, mouth_z - 0.010 * h),
+                     (0.030 * h, 0.012 * h, 0.014 * h), "mouth", "jaw")
         # cheeks
         for side, sign in (("L", 1.0), ("R", -1.0)):
             self._sphere(f"cheek.{side}", (cx + sign * 0.062 * h, cy - head_r[1] * 0.72, cz - 0.028 * h),
