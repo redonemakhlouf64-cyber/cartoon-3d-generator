@@ -13,7 +13,7 @@ ARCH="linux-x64"
 BASE="https://download.blender.org/release/Blender${VERSION%.*}"
 TARBALL="blender-${VERSION}-${ARCH}.tar.xz"
 URL="${BASE}/${TARBALL}"
-SHA_URL="${URL}.sha256"
+SHA_URL="${BASE}/blender-${VERSION}.sha256"
 
 mkdir -p "$CACHE_DIR" "$BLENDER_HOME"
 
@@ -24,7 +24,7 @@ if [[ ! -f "$CACHE_DIR/$TARBALL" ]]; then
 fi
 
 echo "Verifying checksum"
-EXPECTED="$(curl -fsSL --retry 3 "$SHA_URL" | awk '{print $1; exit}')"
+EXPECTED="$(curl -fsSL --retry 3 "$SHA_URL" | awk -v f="$TARBALL" '$2 == f {print $1; exit}')"
 if [[ -z "${EXPECTED}" ]]; then
   echo "Could not download checksum file ${SHA_URL}" >&2
   exit 1
