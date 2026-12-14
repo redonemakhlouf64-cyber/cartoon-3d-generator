@@ -99,9 +99,9 @@ def _tuft(verts, faces, rng, x, y, z, scale):
         ang = blade * math.pi / 2.0 + rng.uniform(-0.45, 0.45)
         dx, dy = math.cos(ang), math.sin(ang)
         px, py = -dy, dx
-        width = rng.uniform(0.030, 0.046) * scale
-        h = rng.uniform(0.26, 0.58) * scale
-        lean = rng.uniform(0.08, 0.28) * scale
+        width = rng.uniform(0.018, 0.030) * scale
+        h = rng.uniform(0.10, 0.24) * scale
+        lean = rng.uniform(0.03, 0.11) * scale
         base = len(verts)
         verts.extend([
             (x - px * width, y - py * width, z - 0.02),
@@ -124,14 +124,14 @@ def build_grass(env: str, seed: int, quality: float, coll, height, count: int,
     while made < limit and attempts < limit * 8:
         attempts += 1
         # Concentrate tufts around the action area; sparse toward the horizon.
-        radius = 2.4 + 27.0 * (rng.random() ** 1.45)
+        radius = 3.2 + 26.0 * (rng.random() ** 1.45)
         theta = rng.uniform(0.0, math.tau)
         x = math.cos(theta) * radius
         y = math.sin(theta) * radius
-        if radius < 2.4:
+        if radius < 3.2:
             continue
         z = height(x, y)
-        _tuft(verts, faces, rng, x, y, z, rng.uniform(0.75, 1.55) * (1.0 if quality >= 0.8 else 1.15))
+        _tuft(verts, faces, rng, x, y, z, rng.uniform(0.8, 1.4) * (1.0 if quality >= 0.8 else 1.1))
         made += 1
     color = (0.72, 0.62, 0.32) if dry else (0.34, 0.58, 0.22)
     mat = bu.material(f"Grass {env}", color, roughness=0.9, noise_scale=9.0,

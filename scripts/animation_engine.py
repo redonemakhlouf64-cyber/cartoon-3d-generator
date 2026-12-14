@@ -212,9 +212,10 @@ def jump(char, start: int, end: int, quadruped: bool = False) -> None:
     ]
     for t, root_z, bend, arm, knee in keys:
         frame = at(t)
-        _root_z(char, frame, max(0.0, root_z))
+        lift = root_z * (0.45 if quadruped else 0.85)
+        _root_z(char, frame, max(0.0, lift))
         if hips is not None and rest_hips is not None:
-            _loc(hips, frame, z=rest_hips[2] + min(0.0, root_z))
+            _loc(hips, frame, z=rest_hips[2] + min(0.0, lift))
         _rot(chest, frame, x=bend)
         _rot(head, frame, x=-bend * 0.5)
         if quadruped:

@@ -48,7 +48,8 @@ def setup_camera(shot: dict, actor_heights: list[float], collection=None,
 
     max_h = max(actor_heights) if actor_heights else 1.5
     size = SIZE_MULT.get(cfg.get("size", "wide"), 1.3)
-    frame_h = float(cfg.get("frame_height") or (max_h * size + 0.35))
+    explicit_h = cfg.get("frame_height")
+    frame_h = float(explicit_h or (max_h * size + 0.35))
     lens = float(cfg.get("lens", 40.0))
     vfov = 2.0 * math.atan((SENSOR_HEIGHT_MM * 0.5) / lens)
 
@@ -61,21 +62,29 @@ def setup_camera(shot: dict, actor_heights: list[float], collection=None,
     except Exception:  # noqa: BLE001
         aspect = 9.0 / 16.0
     actors = shot.get("actors", [])
+    az_deg = float(cfg.get("azimuth", 22.0))
+    right_x, right_y = math.cos(math.radians(az_deg)), math.sin(math.radians(az_deg))
     max_sep = 0.0
     for i in range(0, 21):
         t = i / 20.0
         pts = [_actor_xy(a, t) for a in actors]
-        xs = [p[0] for p in pts]
-        ys = [p[1] for p in pts]
-        sep = math.hypot(max(xs) - min(xs), max(ys) - min(ys))
-        max_sep = max(max_sep, sep)
-    needed_w = max_sep + 0.85
+        proj = [p[0] * right_x + p[1] * right_y for p in pts]
+        max_sep = max(max_sep, max(proj) - min(proj))
+    # Leave room for each character's own width as well as their separation.
+    needed_w = max_sep + 1.9
     needed_h = needed_w / max(0.2, aspect)
-    frame_h = max(frame_h, needed_h)
+
+    # Jumping shots need headroom for the apex of the jump.
+    jumping = shot.get("action") == "jump" or any(a.get("action") == "jump" for a in actors)
+    jump_lift = max_h * 0.30 if jumping else 0.0
+    if explicit_h:
+        frame_h = float(explicit_h) + jump_lift
+    else:
+        frame_h = max(frame_h + jump_lift, needed_h)
     base_dist = (frame_h * 0.5) / math.tan(vfov * 0.5) * 1.06
     base_dist = max(base_dist, max_h * 0.9)
 
-    look_z = max_h * float(cfg.get("look_z_frac", 0.50))
+    look_z = max_h * float(cfg.get("look_z_frac", 0.50)) + jump_lift * 0.40
 
     az0 = math.radians(float(cfg.get("azimuth", 22.0)))
     el0 = math.radians(float(cfg.get("elevation", 12.0)))

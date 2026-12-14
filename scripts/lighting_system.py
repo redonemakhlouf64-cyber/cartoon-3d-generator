@@ -37,12 +37,12 @@ PRESETS = {
         "exposure": 0.10, "night": False,
     },
     "sunset": {
-        "sky_top": (0.20, 0.30, 0.58), "sky_mid": (0.64, 0.50, 0.56),
-        "sky_horizon": (1.0, 0.68, 0.42), "sky_strength": 1.0,
-        "sun_color": (1.0, 0.62, 0.38), "sun_energy": 3.4, "sun_elev": 9.0, "sun_az": 152.0,
-        "fill_color": (0.58, 0.62, 0.86), "fill_energy": 230.0,
-        "rim_color": (1.0, 0.70, 0.42), "rim_energy": 480.0,
-        "exposure": 0.55, "night": False,
+        "sky_top": (0.28, 0.40, 0.68), "sky_mid": (0.72, 0.58, 0.60),
+        "sky_horizon": (1.0, 0.74, 0.50), "sky_strength": 1.15,
+        "sun_color": (1.0, 0.66, 0.42), "sun_energy": 4.2, "sun_elev": 10.0, "sun_az": 152.0,
+        "fill_color": (0.62, 0.66, 0.90), "fill_energy": 300.0,
+        "rim_color": (1.0, 0.74, 0.46), "rim_energy": 500.0,
+        "exposure": 0.80, "night": False,
     },
     "night": {
         "sky_top": (0.012, 0.02, 0.07), "sky_mid": (0.04, 0.07, 0.18),
