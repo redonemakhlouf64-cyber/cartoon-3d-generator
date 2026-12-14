@@ -115,7 +115,8 @@ def setup_camera(shot: dict, actor_heights: list[float], collection=None,
     def _center_at(t: float):
         if fixed_xy is not None:
             return fixed_xy
-        if move == "follow" and cfg.get("follow_hero", True) and hero is not None:
+        if (move == "follow" and hero is not None and cfg.get("follow_hero", True)
+                and not cfg.get("follow_group", False)):
             return _actor_xy(hero, t)
         pts = [_actor_xy(a, t) for a in actors] if actors else [(0.0, 0.0)]
         xs = [p[0] for p in pts]

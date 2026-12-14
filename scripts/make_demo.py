@@ -28,7 +28,7 @@ SHOT_ORDER = [
     ("establishing", "establishing", 44, "garden", "day", "look", {
         "move": "crane_down", "size": "wide", "lens": 34, "fstop": 5.6,
         "azimuth": 12, "elevation": 12, "handheld": 0.05,
-        "frame_height": 2.55, "look_z_frac": 0.56, "target_xy": [0.12, 0.12],
+        "frame_height": 2.95, "look_z_frac": 0.56, "target_xy": [0.20, 0.10],
     }, ["sugar_table"], [-0.08, 0.52]),
     ("hiding", "encounter", 43, "garden", "day", "talk", {
         "move": "push_in", "size": "medium", "lens": 58, "fstop": 2.6,
@@ -38,7 +38,7 @@ SHOT_ORDER = [
     ("caught", "play", 43, "garden", "day", "talk", {
         "move": "push_in", "size": "medium", "lens": 40, "fstop": 3.2,
         "azimuth": 15, "elevation": 5, "handheld": 0.05,
-        "frame_height": 2.05, "look_z_frac": 0.58, "target_xy": [0.05, 0.06],
+        "frame_height": 2.50, "look_z_frac": 0.58, "target_xy": [0.12, 0.08],
     }, ["sugar_table"], [-0.15, 0.55]),
     ("denial", "wonder", 43, "garden", "day", "talk", {
         "move": "push_in", "size": "close", "lens": 62, "fstop": 2.0,
@@ -48,7 +48,7 @@ SHOT_ORDER = [
     ("chase", "resolution", 43, "garden", "sunset", "run", {
         "move": "follow", "size": "wide", "lens": 31, "fstop": 4.2,
         "azimuth": -8, "elevation": 8, "handheld": 0.13,
-        "frame_height": 2.35, "look_z_frac": 0.55, "follow_hero": True,
+        "frame_height": 2.45, "look_z_frac": 0.55, "follow_group": True,
     }, ["sugar_spill"], [-1.05, 0.55]),
 ]
 
