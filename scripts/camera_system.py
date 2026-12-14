@@ -48,36 +48,34 @@ def setup_camera(shot: dict, actor_heights: list[float], collection=None,
 
     max_h = max(actor_heights) if actor_heights else 1.5
     size = SIZE_MULT.get(cfg.get("size", "wide"), 1.3)
-    frame_h = max_h * size + 0.35
+    frame_h = float(cfg.get("frame_height") or (max_h * size + 0.35))
     lens = float(cfg.get("lens", 40.0))
     vfov = 2.0 * math.atan((SENSOR_HEIGHT_MM * 0.5) / lens)
 
     # Portrait framing: keep every actor in frame for the whole shot.  The
     # horizontal frame width is much narrower than the height in 9:16, so a
-    # pair of characters standing apart needs a proportionally larger frame.
+    # character running across the stage needs a proportionally larger frame.
     try:
         scene = bpy.context.scene
         aspect = float(scene.render.resolution_x) / float(scene.render.resolution_y)
     except Exception:  # noqa: BLE001
         aspect = 9.0 / 16.0
     actors = shot.get("actors", [])
-    if len(actors) > 1:
-        max_sep = 0.0
-        for i in range(0, 21):
-            t = i / 20.0
-            pts = [_actor_xy(a, t) for a in actors]
-            xs = [p[0] for p in pts]
-            ys = [p[1] for p in pts]
-            # distance along the widest screen-ish axis (x mostly; y adds depth)
-            sep = max(abs(xs[-1] - xs[0]), max(xs) - min(xs)) + 0.35 * (max(ys) - min(ys))
-            max_sep = max(max_sep, sep)
-        needed_w = max_sep + 0.85
-        needed_h = needed_w / max(0.2, aspect)
-        frame_h = max(frame_h, needed_h)
+    max_sep = 0.0
+    for i in range(0, 21):
+        t = i / 20.0
+        pts = [_actor_xy(a, t) for a in actors]
+        xs = [p[0] for p in pts]
+        ys = [p[1] for p in pts]
+        sep = math.hypot(max(xs) - min(xs), max(ys) - min(ys))
+        max_sep = max(max_sep, sep)
+    needed_w = max_sep + 0.85
+    needed_h = needed_w / max(0.2, aspect)
+    frame_h = max(frame_h, needed_h)
     base_dist = (frame_h * 0.5) / math.tan(vfov * 0.5) * 1.06
     base_dist = max(base_dist, max_h * 0.9)
 
-    look_z = max_h * 0.50
+    look_z = max_h * float(cfg.get("look_z_frac", 0.50))
 
     az0 = math.radians(float(cfg.get("azimuth", 22.0)))
     el0 = math.radians(float(cfg.get("elevation", 12.0)))
@@ -97,7 +95,15 @@ def setup_camera(shot: dict, actor_heights: list[float], collection=None,
     camera_data.dof.aperture_fstop = float(cfg.get("fstop", 4.0))
     camera_data.dof.aperture_blades = 7
 
+    fixed_xy = cfg.get("target_xy")
+    if isinstance(fixed_xy, (list, tuple)) and len(fixed_xy) >= 2:
+        fixed_xy = (float(fixed_xy[0]), float(fixed_xy[1]))
+    else:
+        fixed_xy = None
+
     def _center_at(t: float):
+        if fixed_xy is not None:
+            return fixed_xy
         pts = [_actor_xy(a, t) for a in actors] if actors else [(0.0, 0.0)]
         xs = [p[0] for p in pts]
         ys = [p[1] for p in pts]
