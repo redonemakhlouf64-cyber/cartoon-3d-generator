@@ -1,0 +1,103 @@
+name: Preview contact sheet
+
+on:
+  workflow_dispatch:
+    inputs:
+      idea:
+        description: "Story idea (English or Arabic)"
+        required: true
+        type: string
+        default: "A little boy runs through a beautiful green forest while a friendly giraffe follows him."
+      duration:
+        description: "Target duration in seconds (30-60)"
+        required: false
+        type: string
+        default: "40"
+      scale:
+        description: "Resolution scale of each preview frame (0.25-1.0)"
+        required: false
+        type: string
+        default: "0.5"
+
+permissions:
+  contents: read
+
+env:
+  BLENDER_VERSION: "4.5.17"
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  preview:
+    name: Render preview frames
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 \
+            libgl1 libegl1 libsm6 libice6 libgomp1 ffmpeg
+
+      - name: Install Blender (checksum-verified)
+        env:
+          BLENDER_CACHE_DIR: ${{ runner.temp }}/blender-cache
+          BLENDER_HOME: ${{ runner.temp }}/blender
+        run: bash .github/scripts/install_blender.sh "$BLENDER_VERSION"
+
+      - name: Build story and shot plan
+        env:
+          VIDEO_IDEA: ${{ inputs.idea }}
+          DURATION: ${{ inputs.duration }}
+        run: |
+          mkdir -p output
+          python3 scripts/pipeline.py \
+            --idea "$VIDEO_IDEA" \
+            --duration "$DURATION" \
+            --preset preview \
+            --shards 1 \
+            --plan-only
+
+      - name: Render preview frames
+        env:
+          SCALE: ${{ inputs.scale }}
+        run: |
+          set -o pipefail
+          "$BLENDER_BIN" -b --python scripts/preview_sheet.py -- \
+            --plan output/plan.json --out output/preview --scale "$SCALE" \
+            2>&1 | tee output/preview.log
+
+      - name: Build contact sheet
+        if: always()
+        run: |
+          shopt -s nullglob
+          files=(output/preview/preview_*.png)
+          if [ "${#files[@]}" -gt 0 ]; then
+            ffmpeg -y -loglevel error -pattern_type glob \
+              -i 'output/preview/preview_*.png' \
+              -vf "tile=3x$(( (${#files[@]} + 2) / 3 ))" \
+              -frames:v 1 output/contact_sheet.png
+            ls -l output/contact_sheet.png
+          else
+            echo "No preview frames were rendered"
+          fi
+
+      - name: Upload preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-${{ github.run_id }}
+          path: |
+            output/contact_sheet.png
+            output/preview/preview_*.png
+            output/preview.log
+            output/plan.json
+            output/story.json
+          retention-days: 7
+          if-no-files-found: warn

@@ -34,6 +34,12 @@ def _hero_path(shot: dict):
     return actor["from"], actor["to"]
 
 
+def _actor_xy(actor: dict, t: float):
+    x0, y0 = actor["from"]
+    x1, y1 = actor["to"]
+    return (_lerp(x0, x1, t), _lerp(y0, y1, t))
+
+
 def setup_camera(shot: dict, actor_heights: list[float], collection=None,
                  quality: float = 1.0) -> bpy.types.Object:
     cfg = shot.get("camera", {})
@@ -45,11 +51,32 @@ def setup_camera(shot: dict, actor_heights: list[float], collection=None,
     frame_h = max_h * size + 0.35
     lens = float(cfg.get("lens", 40.0))
     vfov = 2.0 * math.atan((SENSOR_HEIGHT_MM * 0.5) / lens)
+
+    # Portrait framing: keep every actor in frame for the whole shot.  The
+    # horizontal frame width is much narrower than the height in 9:16, so a
+    # pair of characters standing apart needs a proportionally larger frame.
+    try:
+        scene = bpy.context.scene
+        aspect = float(scene.render.resolution_x) / float(scene.render.resolution_y)
+    except Exception:  # noqa: BLE001
+        aspect = 9.0 / 16.0
+    actors = shot.get("actors", [])
+    if len(actors) > 1:
+        max_sep = 0.0
+        for i in range(0, 21):
+            t = i / 20.0
+            pts = [_actor_xy(a, t) for a in actors]
+            xs = [p[0] for p in pts]
+            ys = [p[1] for p in pts]
+            # distance along the widest screen-ish axis (x mostly; y adds depth)
+            sep = max(abs(xs[-1] - xs[0]), max(xs) - min(xs)) + 0.35 * (max(ys) - min(ys))
+            max_sep = max(max_sep, sep)
+        needed_w = max_sep + 0.85
+        needed_h = needed_w / max(0.2, aspect)
+        frame_h = max(frame_h, needed_h)
     base_dist = (frame_h * 0.5) / math.tan(vfov * 0.5) * 1.06
     base_dist = max(base_dist, max_h * 0.9)
 
-    hero_from, hero_to = _hero_path(shot)
-    mid_xy = ((hero_from[0] + hero_to[0]) * 0.5, (hero_from[1] + hero_to[1]) * 0.5)
     look_z = max_h * 0.50
 
     az0 = math.radians(float(cfg.get("azimuth", 22.0)))
@@ -70,47 +97,45 @@ def setup_camera(shot: dict, actor_heights: list[float], collection=None,
     camera_data.dof.aperture_fstop = float(cfg.get("fstop", 4.0))
     camera_data.dof.aperture_blades = 7
 
-    target = bu.empty("Camera target", (mid_xy[0], mid_xy[1], look_z), collection, size=0.2)
+    def _center_at(t: float):
+        pts = [_actor_xy(a, t) for a in actors] if actors else [(0.0, 0.0)]
+        xs = [p[0] for p in pts]
+        ys = [p[1] for p in pts]
+        return ((min(xs) + max(xs)) * 0.5, (min(ys) + max(ys)) * 0.5)
+
+    init_xy = _center_at(0.0)
+    target = bu.empty("Camera target", (init_xy[0], init_xy[1], look_z), collection, size=0.2)
     camera_data.dof.focus_object = target
     bu.aim_camera(camera, target)
 
     def sample(t: float):
         """Return (camera position, target position) at normalized shot time."""
+        cx, cy = _center_at(t)
+        tgt_z = look_z
         if move == "follow":
-            hero_xy = (_lerp(hero_from[0], hero_to[0], t),
-                       _lerp(hero_from[1], hero_to[1], t))
-            tgt = (hero_xy[0], hero_xy[1], look_z)
             dist = base_dist * 1.10
             az, el = az0, el0
         elif move == "push_in":
-            hero_xy = mid_xy
-            tgt = (hero_xy[0], hero_xy[1], look_z)
             dist = base_dist * _lerp(1.32, 1.0, t)
             az, el = az0, el0 + math.radians(2.0) * t
         elif move == "crane_down":
-            hero_xy = mid_xy
-            tgt = (hero_xy[0], hero_xy[1], look_z)
             dist = base_dist
             az = az0 + math.radians(-8.0) * t
             el = el0 + math.radians(9.0) * (1.0 - t)
         elif move == "low_orbit":
-            hero_xy = mid_xy
-            tgt = (hero_xy[0], hero_xy[1], max(0.55, look_z * 0.82))
+            tgt_z = max(0.55, look_z * 0.82)
             dist = base_dist * 1.04
             az = az0 + math.radians(-16.0 + 34.0 * t)
             el = math.radians(-5.0 + 9.0 * t)
         elif move == "orbit_out":
-            hero_xy = mid_xy
-            tgt = (hero_xy[0], hero_xy[1], look_z)
             dist = base_dist * _lerp(1.0, 1.18, t)
             az = az0 + math.radians(12.0 - 22.0 * t)
             el = el0
         else:
-            hero_xy = mid_xy
-            tgt = (hero_xy[0], hero_xy[1], look_z)
             dist = base_dist
             az, el = az0, el0
 
+        tgt = (cx, cy, tgt_z)
         horiz = dist * math.cos(el)
         cam = Vector((tgt[0] + math.sin(az) * horiz,
                       tgt[1] - math.cos(az) * horiz,
